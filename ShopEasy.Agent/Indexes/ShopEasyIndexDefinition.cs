@@ -1,7 +1,7 @@
-﻿
+
 using Azure.Search.Documents.Indexes.Models;
 
-namespace MCPClient.RAG.Indexes;
+namespace ShopEasy.Agent.Indexes;
 
 public static class ShopEasyIndexDefinition
 {
@@ -65,3 +65,4 @@ public static class ShopEasyIndexDefinition
         };
     }
 }
+

@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="AzureFunctionMCP/AzureFunctionMCP.csproj" Id="b82f3934-1410-459a-8629-0b99165fbaff" />
   <Project Path="MCPClient/MCPClient.csproj" Id="d3a41642-cc16-4e52-900a-2ad0ce518b4a" />
+  <Project Path="ShopEasy.Agent/ShopEasy.Agent.csproj" />
   <Project Path="ShopEasy.Api/ShopEasy.Api.csproj" />
 </Solution>

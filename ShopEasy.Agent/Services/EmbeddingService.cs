@@ -1,15 +1,14 @@
-﻿
 using OpenAI.Embeddings;
 
-namespace MCPClient.RAG.Services;
+namespace ShopEasy.Agent.Services;
 
 public sealed class EmbeddingService
 {
     private readonly EmbeddingClient _embeddingClient;
 
-    public EmbeddingService(string apiKey)
+    public EmbeddingService(string apiKey, string model)
     {
-        _embeddingClient = new EmbeddingClient("text-embedding-3-small",apiKey);
+        _embeddingClient = new EmbeddingClient(model, apiKey);
     }
 
     public async Task<float[]> GenerateEmbeddingAsync(string text)

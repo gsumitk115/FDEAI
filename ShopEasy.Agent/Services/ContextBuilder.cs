@@ -1,8 +1,8 @@
-﻿
+
 using System.Text;
 using Azure.Search.Documents.Models;
 
-namespace MCPClient.RAG.Services;
+namespace ShopEasy.Agent.Services;
 
 public sealed class ContextBuilder
 {
@@ -49,3 +49,4 @@ public sealed class ContextBuilder
         return Convert.ToString(value) ?? string.Empty;
     }
 }
+

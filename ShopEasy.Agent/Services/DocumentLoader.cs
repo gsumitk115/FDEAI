@@ -1,7 +1,7 @@
-﻿
-using MCPClient.RAG.Models;
 
-namespace MCPClient.RAG.Services;
+using ShopEasy.Agent.Models;
+
+namespace ShopEasy.Agent.Services;
 
 public sealed class DocumentLoader
 {
@@ -36,3 +36,4 @@ public sealed class DocumentLoader
         return documents;
     }
 }
+
