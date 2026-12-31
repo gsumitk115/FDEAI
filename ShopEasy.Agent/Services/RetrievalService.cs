@@ -1,18 +1,18 @@
-﻿
 using Azure.Search.Documents;
 using Azure.Search.Documents.Models;
-using MCPClient.RAG.AzureSearch;
+using ShopEasy.Agent.AzureSearch;
+using ShopEasy.Agent.Configuration;
 
-namespace MCPClient.RAG.Services;
+namespace ShopEasy.Agent.Services;
 
 public sealed class RetrievalService
 {
     private readonly SearchClient _searchClient;
     private readonly EmbeddingService _embeddingService;
 
-    public RetrievalService(string endpoint, string apiKey, string indexName, EmbeddingService embeddingService)
+    public RetrievalService(AzureSearchOptions options, EmbeddingService embeddingService)
     {
-        _searchClient = AzureSearchClientFactory.CreateSearchClient(endpoint, apiKey, indexName);
+        _searchClient = AzureSearchClientFactory.CreateSearchClient(options.Endpoint, options.ApiKey, options.IndexName);
         _embeddingService = embeddingService;
     }
 
@@ -24,49 +24,30 @@ public sealed class RetrievalService
         if (topK <= 0)
             throw new ArgumentOutOfRangeException(nameof(topK));
 
-        // Step 1: Convert user question into embedding
         var queryVector = await _embeddingService.GenerateEmbeddingAsync(userQuery);
 
         if (queryVector.Length != 1536)
-        {
             throw new InvalidOperationException($"Expected 1536 dimensions, received {queryVector.Length}");
-        }
 
-        // Step 2: Configure vector search
         var vectorQuery = new VectorizedQuery(new ReadOnlyMemory<float>(queryVector))
         {
             KNearestNeighborsCount = topK,
             Fields = { "contentVector" }
         };
 
-        // Step 3: Configure search options
-        var searchOptions = new SearchOptions
-        {
-            Size = topK
-        };
-
+        var searchOptions = new SearchOptions { Size = topK };
         searchOptions.Select.Add("id");
         searchOptions.Select.Add("documentId");
         searchOptions.Select.Add("fileName");
         searchOptions.Select.Add("chunkIndex");
         searchOptions.Select.Add("content");
-
         searchOptions.VectorSearch = new VectorSearchOptions();
         searchOptions.VectorSearch.Queries.Add(vectorQuery);
 
-        // Step 4: Execute vector search
-        var response = await _searchClient.SearchAsync<SearchDocument>(
-            searchText: null,
-            options: searchOptions,
-            cancellationToken: cancellationToken);
-
-        // Step 5: Collect relevant chunks
+        var response = await _searchClient.SearchAsync<SearchDocument>(null, searchOptions, cancellationToken);
         var results = new List<SearchResult<SearchDocument>>();
-
         await foreach (var result in response.Value.GetResultsAsync())
-        {
             results.Add(result);
-        }
 
         return results;
     }

@@ -1,9 +1,9 @@
-﻿
+
 using System.Text;
 using System.Text.RegularExpressions;
-using MCPClient.RAG.Models;
+using ShopEasy.Agent.Models;
 
-namespace MCPClient.RAG.Services;
+namespace ShopEasy.Agent.Services;
 
 public sealed class ChunkingService
 {
@@ -120,3 +120,4 @@ public sealed class ChunkingService
         return allChunks;
     }
 }
+

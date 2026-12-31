@@ -1,10 +1,10 @@
-﻿
+
 using Azure.Search.Documents;
 using Azure.Search.Documents.Models;
-using MCPClient.RAG.AzureSearch;
-using MCPClient.RAG.Models;
+using ShopEasy.Agent.AzureSearch;
+using ShopEasy.Agent.Models;
 
-namespace MCPClient.RAG.Services;
+namespace ShopEasy.Agent.Services;
 
 public sealed class AzureSearchIndexingService
 {
@@ -49,3 +49,4 @@ public sealed class AzureSearchIndexingService
         Console.WriteLine($"Documents submitted: {searchDocuments.Count}");
     }
 }
+

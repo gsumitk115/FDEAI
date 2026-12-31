@@ -1,23 +1,24 @@
-﻿
+
 using Azure.Monitor.OpenTelemetry.Exporter;
-using MCPClient.Agent;
-using MCPClient.RAG.AzureSearch;
-using MCPClient.RAG.Indexes;
-using MCPClient.RAG.Services;
+using ShopEasy.Agent.Agent;
+using ShopEasy.Agent.AzureSearch;
+using ShopEasy.Agent.Indexes;
+using ShopEasy.Agent.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using ModelContextProtocol.Client;
-using ModelContextProtocol.Protocol;
-using OpenAI.Embeddings;
 using OpenTelemetry;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using System.ClientModel;
 using System.Diagnostics;
+using ShopEasy.Agent.Configuration;
 
 // ==========================================
 // 1. CONFIGURATION
 // ==========================================
+
+Console.WriteLine($"Runtime: {Environment.Version}");
 
 var configuration = new ConfigurationBuilder()
     .SetBasePath(AppContext.BaseDirectory)
@@ -38,7 +39,7 @@ var groqEndpoint = GetRequiredSetting("Groq:Endpoint");
 var groqModel = GetRequiredSetting("Groq:Model");
 
 var openAiApiKey = GetRequiredSetting("OpenAI:ApiKey");
-
+var embeddingModel = GetRequiredSetting("OpenAI:EmbeddingModel");
 var searchEndpoint = GetRequiredSetting("AzureSearch:Endpoint");
 var searchApiKey = GetRequiredSetting("AzureSearch:ApiKey");
 var indexName = GetRequiredSetting("AzureSearch:IndexName");
@@ -68,12 +69,9 @@ Console.WriteLine("OpenTelemetry initialized.");
 // ==========================================
 // 3. AZURE AI SEARCH CONNECTION
 // ==========================================
-
 var searchIndexClient = AzureSearchClientFactory.CreateIndexClient(searchEndpoint, searchApiKey);
 var indexes = await searchIndexClient.GetIndexNamesAsync().ToListAsync();
 Console.WriteLine($"Connected to Azure AI Search. Existing indexes: {indexes.Count}");
-
-
 
 
 // ==========================================
@@ -101,12 +99,15 @@ Console.WriteLine($"Chunks generated: {chunks.Count}");
 // 6. EMBEDDING SERVICE AND EMBEDDING AND RETRIEVAL SERVICES
 // ==========================================
 
-var embeddingService = new EmbeddingService(openAiApiKey);
 
+var embeddingService = new EmbeddingService(openAiApiKey, embeddingModel);
 var retrievalService = new RetrievalService(
-    searchEndpoint,
-    searchApiKey,
-    indexName,
+    new AzureSearchOptions
+    {
+        Endpoint = searchEndpoint,
+        ApiKey = searchApiKey,
+        IndexName = indexName
+    },
     embeddingService);
 
 var contextBuilder = new ContextBuilder();
@@ -173,7 +174,8 @@ IList<AITool> agentTools = mcpTools
 
 var agent = AgentFactory.CreateAgent(
     chatClient,
-    agentTools);
+    agentTools,
+    "Groq");
 
 var session = await agent.CreateSessionAsync();
 
@@ -256,17 +258,13 @@ while (true)
             augmentedPrompt,
             session);
 
-        agentActivity?.SetTag(
-            "agent.output",
-            agentResponse.Text);
+        agentActivity?.SetTag("agent.output", agentResponse.Text);
 
-        Console.WriteLine(
-            $"\nAI: {agentResponse.Text}\n");
+        Console.WriteLine($"\nAI: {agentResponse.Text}\n");
     }
     catch (Exception ex)
     {
-        Console.WriteLine(
-            $"\nError processing request: {ex.Message}\n");
+        Console.WriteLine($"\nError processing request: {ex.Message}\n");
     }
 }
 
@@ -279,3 +277,5 @@ Console.WriteLine(
     $"Telemetry flush: {tracerProvider.ForceFlush()}");
 
 Console.WriteLine("Application stopped.");
+
+
