@@ -174,7 +174,8 @@ IList<AITool> agentTools = mcpTools
 
 var agent = AgentFactory.CreateAgent(
     chatClient,
-    agentTools);
+    agentTools,
+    "Groq");
 
 var session = await agent.CreateSessionAsync();
 

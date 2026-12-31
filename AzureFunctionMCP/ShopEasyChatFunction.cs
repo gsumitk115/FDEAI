@@ -9,7 +9,10 @@ using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ShopEasy.Agent.Configuration;
+using ShopEasy.Agent.Patterns.GroupChat;
+using ShopEasy.Agent.Patterns.Parallel;
 using ShopEasy.Agent.Patterns.Router;
+using ShopEasy.Agent.Patterns.Sequential;
 using ShopEasy.Agent.Patterns.Supervisor;
 using ShopEasy.Agent.Services;
 using System.Net;
@@ -61,13 +64,17 @@ public sealed class ShopEasyChatFunction
             }
 
             // 2. Validate pattern
-            var pattern = string.IsNullOrWhiteSpace(chatRequest.Pattern)? "router": chatRequest.Pattern.Trim().ToLowerInvariant();
+            var pattern = string.IsNullOrWhiteSpace(chatRequest.Pattern) ? "router" : chatRequest.Pattern.Trim().ToLowerInvariant();
 
-            var supportedPatterns = new[]
+            // Read Customer-Id from request header
+            var customerId = request.Headers["Customer-Id"].FirstOrDefault();
+            // Customer-Id is mandatory for parallel orchestration
+            if ((pattern == "parallel" || pattern == "groupchat") && string.IsNullOrWhiteSpace(customerId))
             {
-                "router",
-                "supervisor"
-            };
+                return new BadRequestObjectResult(new { error = "Customer-Id header is required for this pattern." });
+            }
+
+            var supportedPatterns = new[] { "router", "supervisor", "sequential", "parallel", "groupchat" };
 
             if (!supportedPatterns.Contains(pattern))
             {
@@ -107,6 +114,14 @@ public sealed class ShopEasyChatFunction
 
                 RETRIEVED KNOWLEDGE CONTEXT:
                 {context}
+
+                CUSTOMER CONTEXT:
+                - Customer ID: {customerId ?? "Not provided"}
+                - Use this Customer ID for customer-specific lookups.
+                - Return only this customer's verified information.
+                - Never return the complete customer list.
+                - Never assume an order belongs to this customer
+                  unless the available data explicitly confirms it.
 
                 USER QUESTION:
                 {chatRequest.Message}
@@ -157,7 +172,24 @@ public sealed class ShopEasyChatFunction
                         tools,
                         _aiProvider);
                     break;
-
+                case "sequential":
+                    workflow = SequentialOrchestration.Build(
+                        _chatClient,
+                        tools,
+                        _aiProvider);
+                    break;
+                case "parallel":
+                    workflow = ParallelOrchestration.Build(
+                        _chatClient,
+                        tools,
+                        _aiProvider);
+                    break;
+                case "groupchat":
+                    workflow = GroupChatOrchestration.Build(
+                        _chatClient,
+                        tools,
+                        _aiProvider);
+                    break;
                 default:
                     throw new InvalidOperationException(
                         $"Pattern '{pattern}' is not implemented.");

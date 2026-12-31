@@ -1,21 +1,26 @@
 
 using Azure.Monitor.OpenTelemetry.Exporter;
+using AzureFunctionMCP.Orders;
+using AzureFunctionMCP.RefundApprovals;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Builder;
 using Microsoft.Azure.Functions.Worker.OpenTelemetry;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using OpenTelemetry;
-using ShopEasy.Agent.Configuration;
 using ShopEasy.Agent;
+using ShopEasy.Agent.Configuration;
 
 var builder = FunctionsApplication.CreateBuilder(args);
 
 
 builder.ConfigureFunctionsWebApplication();
+builder.Logging.AddConsole();
 builder.Services.AddShopEasyAgent();
-
+builder.Services.AddSingleton<RefundApprovalService>();
+builder.Services.AddSingleton<OrderService>();
 
 // ShopEasy Agent configuration
 builder.Services.Configure<ShopEasyAgentOptions>(options =>
@@ -38,7 +43,29 @@ builder.Services.Configure<ShopEasyAgentOptions>(options =>
     options.MCP.FunctionKey = builder.Configuration["MCP:FunctionKey"] ?? "";
 });
 
+builder.Logging.SetMinimumLevel(LogLevel.Information);
+
 builder.Services.AddOpenTelemetry()
     .UseFunctionsWorkerDefaults();
 
-builder.Build().Run();
+var host = builder.Build();
+
+// Initialize Refund Approval Table Storage
+using (var scope = host.Services.CreateScope())
+{
+    var refundApprovalService = scope.ServiceProvider
+        .GetRequiredService<RefundApprovalService>();
+
+    await refundApprovalService.InitializeAsync();
+}
+
+// Initialize Orders Table Storage
+using (var scope = host.Services.CreateScope())
+{
+    var orderService = scope.ServiceProvider
+        .GetRequiredService<OrderService>();
+
+    await orderService.InitializeAsync();
+}
+
+host.Run();

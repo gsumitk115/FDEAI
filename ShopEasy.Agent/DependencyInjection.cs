@@ -18,7 +18,7 @@ public static class DependencyInjection
     public static IServiceCollection AddShopEasyAgent(
         this IServiceCollection services)
     {
-        services.AddSingleton<EmbeddingService>(sp =>
+        services.AddSingleton(sp =>
         {
             var options = sp.GetRequiredService<
                 IOptions<ShopEasyAgentOptions>>().Value;
@@ -28,7 +28,7 @@ public static class DependencyInjection
                 options.OpenAI.EmbeddingModel);
         });
 
-        services.AddSingleton<RetrievalService>(sp =>
+        services.AddSingleton(sp =>
         {
             var options = sp.GetRequiredService<
                 IOptions<ShopEasyAgentOptions>>().Value;
@@ -47,7 +47,7 @@ public static class DependencyInjection
 
         services.AddSingleton<ContextBuilder>();
 
-        services.AddSingleton<IChatClient>(sp =>
+        services.AddSingleton(sp =>
         {
             var options = sp.GetRequiredService<
                 IOptions<ShopEasyAgentOptions>>().Value;
